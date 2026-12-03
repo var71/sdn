@@ -1,0 +1,251 @@
+PRACTICAL 6 – OSPF IMPLEMENTATION
+Source: SDN practical journal, PDF pages 45–61.
+Run each block on the indicated device, starting at its normal CLI prompt.
+
+A) SINGLE-AREA OSPFv2
+
+1. PC configuration
+PC1:
+ip 192.168.1.1 255.255.255.0 gateway 192.168.1.50
+show ip
+PC2:
+ip 192.168.2.1 255.255.255.0 gateway 192.168.2.50
+show ip
+PC3:
+ip 192.168.3.1 255.255.255.0 gateway 192.168.3.50
+show ip
+
+2. Router interface configuration
+R1:
+enable
+configure terminal
+interface f0/0
+ip address 192.168.1.50 255.255.255.0
+no shutdown
+exit
+interface s1/0
+ip address 10.1.1.1 255.255.255.0
+no shutdown
+exit
+end
+
+R2:
+enable
+configure terminal
+interface f0/0
+ip address 192.168.2.50 255.255.255.0
+no shutdown
+exit
+interface s1/0
+ip address 10.1.1.2 255.255.255.0
+no shutdown
+exit
+interface s1/1
+ip address 11.1.1.1 255.255.255.0
+no shutdown
+exit
+end
+write memory
+
+R3:
+enable
+configure terminal
+interface f0/0
+ip address 192.168.3.50 255.255.255.0
+no shutdown
+exit
+interface s1/1
+ip address 11.1.1.2 255.255.255.0
+no shutdown
+exit
+end
+write memory
+
+3. Verify interfaces (all routers)
+show ip interface brief
+
+4. Direct connectivity tests
+PC1:
+ping 192.168.1.50
+PC2:
+ping 192.168.2.50
+PC3:
+ping 192.168.3.50
+R1:
+ping 10.1.1.2
+R2:
+ping 10.1.1.1
+ping 11.1.1.2
+R3:
+ping 11.1.1.2
+
+5. OSPF configuration
+R1:
+configure terminal
+router ospf 1
+network 192.168.1.0 0.0.0.255 area 0
+network 10.1.1.0 0.0.0.255 area 0
+exit
+end
+write memory
+
+R2:
+configure terminal
+router ospf 1
+network 192.168.2.0 0.0.0.255 area 0
+network 10.1.1.0 0.0.0.255 area 0
+network 11.1.1.0 0.0.0.255 area 0
+exit
+end
+write memory
+
+R3:
+configure terminal
+router ospf 1
+network 192.168.3.0 0.0.0.255 area 0
+network 11.1.1.0 0.0.0.255 area 0
+exit
+end
+write memory
+
+6. Verification (all routers)
+show ip route
+show ip protocols
+show ip ospf neighbor
+
+7. End-to-end connectivity
+PC1:
+ping 192.168.1.50
+ping 192.168.2.1
+ping 192.168.3.1
+PC2:
+ping 192.168.1.1
+ping 192.168.3.1
+PC3:
+ping 192.168.1.1
+ping 192.168.2.1
+
+============================================================
+B) MULTI-AREA OSPFv2 (separate topology)
+============================================================
+
+1. Interface configuration
+R1:
+enable
+configure terminal
+interface f0/0
+ip address 192.168.12.1 255.255.255.0
+no shutdown
+exit
+interface f0/1
+ip address 192.168.13.1 255.255.255.0
+no shutdown
+exit
+end
+write memory
+
+R2:
+enable
+configure terminal
+interface f0/0
+ip address 192.168.12.2 255.255.255.0
+no shutdown
+exit
+interface f0/1
+ip address 192.168.24.2 255.255.255.0
+no shutdown
+exit
+end
+write memory
+
+R3:
+enable
+configure terminal
+interface f0/1
+ip address 192.168.13.3 255.255.255.0
+no shutdown
+exit
+interface loopback0
+ip address 3.3.3.3 255.255.255.255
+no shutdown
+exit
+end
+write memory
+
+R4:
+enable
+configure terminal
+interface f0/1
+ip address 192.168.24.4 255.255.255.0
+no shutdown
+exit
+interface loopback0
+ip address 4.4.4.4 255.255.255.255
+no shutdown
+exit
+end
+write memory
+
+2. Multi-area OSPF configuration
+R1:
+configure terminal
+router ospf 1
+network 192.168.12.0 0.0.0.255 area 0
+network 192.168.13.0 0.0.0.255 area 1
+exit
+end
+write memory
+
+R2:
+configure terminal
+router ospf 1
+network 192.168.12.0 0.0.0.255 area 0
+network 192.168.24.0 0.0.0.255 area 2
+exit
+end
+write memory
+
+R3:
+configure terminal
+router ospf 1
+network 192.168.13.0 0.0.0.255 area 1
+network 3.3.3.3 0.0.0.0 area 1
+exit
+end
+write memory
+
+R4:
+configure terminal
+router ospf 1
+network 192.168.24.0 0.0.0.255 area 2
+network 4.4.4.4 0.0.0.0 area 2
+exit
+end
+write memory
+
+3. Verification (all four routers)
+show ip route ospf
+show ip ospf neighbor
+
+4. Connectivity tests
+R1:
+ping 192.168.13.3
+ping 192.168.24.4
+ping 3.3.3.3
+ping 4.4.4.4
+R2:
+ping 192.168.13.3
+ping 3.3.3.3
+ping 4.4.4.4
+R3:
+ping 192.168.12.2
+ping 192.168.24.4
+ping 3.3.3.3
+ping 4.4.4.4
+
+NOTES:
+- Abbreviations expanded, duplicate commands and console output omitted. Mode transitions added; do show/do wr replaced with equivalent privileged EXEC commands.
+- Single-area R3 ping 11.1.1.2 is the router's own address as shown in the journal; to test its neighbor use ping 11.1.1.1 (suggested correction, not source command).
+- Single-area R3 interface configuration uses s1/1, but later neighbor output shows Serial1/0. Check actual GNS3 cabling.
+- R4 connectivity heading appears on page 61 but no R4 ping screenshot follows before Practical 7. No invented R4 test commands included.
+- If write memory asks for confirmation, press Enter after checking the prompt.

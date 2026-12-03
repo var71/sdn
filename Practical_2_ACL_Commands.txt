@@ -1,0 +1,153 @@
+PRACTICAL 2 - ACCESS CONTROL LISTS (ACL)
+Source: SDN practical journal, pages 16-23.
+Commands grouped by device. Added mode transitions and source corrections are noted below.
+
+A) STANDARD ACL
+
+R1:
+enable
+conf t
+int f0/1
+ip add 192.168.1.1 255.255.255.0
+no shut
+exit
+int f0/0
+ip add 192.168.22.1 255.255.255.0
+no shut
+exit
+router eigrp 100
+network 192.168.1.0
+network 192.168.22.0
+exit
+end
+show ip route
+
+R2:
+enable
+conf t
+int f0/1
+ip add 192.168.22.2 255.255.255.0
+no shut
+exit
+int f0/0
+ip add 192.168.2.1 255.255.255.0
+no shut
+exit
+int f1/0
+ip add 192.168.33.2 255.255.255.0
+no shut
+exit
+router eigrp 100
+network 192.168.2.0
+network 192.168.22.0
+network 192.168.33.0
+exit
+end
+
+R3:
+enable
+conf t
+int f0/1
+ip add 192.168.3.1 255.255.255.0
+no shut
+exit
+int f0/0
+ip add 192.168.33.3 255.255.255.0
+no shut
+exit
+router eigrp 100
+network 192.168.3.0
+network 192.168.33.0
+exit
+end
+
+PC1:
+ip 192.168.1.5/24 192.168.1.1
+show ip
+
+PC2:
+ip 192.168.2.5/24 192.168.2.1
+show ip
+
+PC3:
+ip 192.168.3.5/24 192.168.3.1
+show ip
+
+Connectivity tests before ACL:
+PC1:
+ping 192.168.2.5 -c 2
+ping 192.168.3.5 -c 3
+PC2:
+ping 192.168.1.5 -c 2
+ping 192.168.3.5 -c 2
+PC3:
+ping 192.168.2.5 -c 2
+ping 192.168.1.5 -c 2
+
+Standard ACL on R3:
+conf t
+access-list 1 deny 192.168.1.0 0.0.0.255
+access-list 1 permit any
+int f0/1
+ip access-group 1 out
+end
+
+Connectivity tests after ACL:
+PC1:
+ping 192.168.3.5 -c 4
+PC2:
+ping 192.168.3.5 -c 4
+
+B) EXTENDED ACL (separate topology)
+
+R1 - DHCP, static route and ACL:
+enable
+conf t
+ip dhcp pool ipcisco
+network 10.0.0.0 255.255.255.0
+default-router 10.0.0.1
+exit
+ip dhcp excluded-address 10.0.0.1
+ip route 30.0.0.0 255.255.255.0 20.0.0.2
+ip access-list extended 100
+1 permit icmp 10.0.0.0 0.0.0.255 20.0.0.2 0.0.0.255 echo-reply
+2 deny icmp 10.0.0.0 0.0.0.255 20.0.0.2 0.0.0.255
+3 permit ip any any
+exit
+int fa1/0
+ip add 10.0.0.1 255.255.255.0
+ip access-group 100 in
+no shut
+exit
+int f0/0
+ip add 20.0.0.1 255.255.255.0
+no shut
+exit
+end
+show ip access-list 100
+
+R2:
+enable
+conf t
+int f0/0
+ip add 20.0.0.2 255.255.255.0
+no shut
+exit
+int f1/0
+ip add 30.0.0.1 255.255.255.0
+no shut
+exit
+end
+
+PC1 - verification:
+ping 20.0.0.2
+trace 20.0.0.2 ?
+trace 20.0.0.2 -P 1
+trace 20.0.0.2 -P 6
+
+NOTES:
+- The source has a typo '-cc 2' in one ping; corrected to '-c 2'.
+- Extended ACL input shows 20.0.0.2 with wildcard 0.0.0.255; displayed output shows 20.0.0.0. The input address is retained and the truncated echo-reply keyword is recovered from the displayed output.
+- R2 f1/0 selection is inferred from the interface-up message in the journal.
+- Mode transitions (enable, exit, end) were added where necessary; repeated interface configuration was consolidated. CLI output and interactive help for ACL syntax were omitted.
+- These commands are not tested. Check interface names and topology. The source does not show extended-topology PC addressing or a return route on R2.

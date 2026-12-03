@@ -1,0 +1,124 @@
+PRACTICAL 5 - IMPLEMENT INTER-VLAN ROUTING
+Source: SDN practical journal, PDF pages 36-43.
+
+1. PC CONFIGURATION
+
+PC1:
+ip 192.168.5.5/24 192.168.5.1
+show ip
+
+PC2:
+ip 192.168.10.10/24 192.168.10.1
+show ip
+
+PC3:
+ip 192.168.5.10/24 192.168.5.1
+show ip
+
+2. CREATE VLANs ON LAYER 2 SWITCH 1 (IOU1)
+
+configure terminal
+vlan 5
+name IT
+exit
+vlan 10
+name SALES
+exit
+end
+
+3. CREATE VLAN ON LAYER 2 SWITCH 2 (IOU2)
+
+configure terminal
+vlan 5
+name IT
+exit
+end
+write
+
+4. CONFIGURE ACCESS AND TRUNK PORTS ON IOU1
+
+configure terminal
+interface Ethernet0/1
+switchport mode access
+switchport access vlan 5
+exit
+interface Ethernet0/2
+switchport mode access
+switchport access vlan 10
+exit
+interface Ethernet0/3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+exit
+interface Ethernet0/0
+switchport trunk encapsulation dot1q
+switchport mode trunk
+exit
+end
+
+5. CONFIGURE ACCESS AND TRUNK PORTS ON IOU2
+
+configure terminal
+interface Ethernet0/1
+switchport mode access
+switchport access vlan 5
+exit
+interface Ethernet0/0
+switchport trunk encapsulation dot1q
+switchport mode trunk
+end
+
+6. CONFIGURE ROUTER R1
+
+configure terminal
+interface GigabitEthernet0/0
+no shutdown
+exit
+interface GigabitEthernet0/0.5
+encapsulation dot1q 5
+ip address 192.168.5.1 255.255.255.0
+no shutdown
+exit
+interface GigabitEthernet0/0.10
+encapsulation dot1q 10
+ip address 192.168.10.1 255.255.255.0
+no shutdown
+exit
+end
+
+7. TEST CONNECTIVITY
+
+PC1:
+ping 192.168.5.1
+ping 192.168.10.1
+ping 192.168.10.10
+ping 192.168.5.10
+
+PC2:
+ping 192.168.10.1
+ping 192.168.5.5
+ping 192.168.5.5
+ping 192.168.5.10
+
+PC3:
+ping 192.168.5.1
+ping 192.168.10.1
+ping 192.168.10.10
+ping 192.168.5.10
+
+8. VERIFY CONFIGURATION
+
+On each PC:
+show ip
+
+On IOU1 and IOU2:
+show vlan brief
+show running-config
+show interfaces trunk
+
+NOTES:
+- Run router/switch commands from privileged EXEC mode (enable).
+- Abbreviations expanded, failed attempts and console output omitted; end added where needed to separate command blocks.
+- The journal repeats a PC2 ping and shows PC3 pinging its own IP; both are retained.
+- IOU2 creates only VLAN 5, as shown in the journal.
+- The journal briefly enters access mode on IOU1 Ethernet0/3 before configuring trunk mode; the redundant access-mode command is omitted here.

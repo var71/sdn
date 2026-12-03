@@ -1,0 +1,175 @@
+PRACTICAL 8 - OBSERVE STP TOPOLOGY CHANGES AND IMPLEMENT RSTP
+Source: SDN practical journal, PDF pages 84-100.
+Run only the command blocks on the indicated switches.
+
+PART 1 - BASIC CONFIGURATION
+
+Switch D1:
+enable
+configure terminal
+hostname D1
+line console 0
+logging synchronous
+exec-timeout 0 0
+exit
+spanning-tree mode pvst
+interface vlan 1
+ip address 10.0.0.1 255.0.0.0
+no shutdown
+exit
+interface ethernet 0/0
+description to D2 e0/0
+switchport
+switchport mode trunk
+no shutdown
+exit
+interface ethernet 0/1
+description to A1 e0/2
+switchport mode trunk
+no shutdown
+exit
+interface ethernet 0/2
+description to A1 e0/0
+switchport mode trunk
+no shutdown
+exit
+end
+write memory
+
+Make D1 the root bridge:
+configure terminal
+spanning-tree vlan 1 root primary
+end
+write memory
+
+Switch D2:
+enable
+configure terminal
+hostname D2
+line console 0
+logging synchronous
+exec-timeout 0 0
+exit
+spanning-tree mode pvst
+interface vlan 1
+ip address 10.0.0.2 255.0.0.0
+no shutdown
+exit
+interface ethernet 0/0
+description to D1 e0/0
+switchport mode trunk
+no shutdown
+exit
+interface ethernet 0/1
+description to A1 e0/1
+switchport mode trunk
+no shutdown
+exit
+interface ethernet 0/2
+description to A1 e0/3
+switchport mode trunk
+no shutdown
+exit
+end
+write memory
+
+Switch A1:
+enable
+configure terminal
+hostname A1
+no ip domain-lookup
+service password-encryption
+banner motd # STP/RSTP Lab - A1 #
+line console 0
+logging synchronous
+exec-timeout 0 0
+exit
+spanning-tree mode pvst
+interface vlan 1
+ip address 10.0.0.3 255.0.0.0
+no shutdown
+exit
+interface ethernet 0/0
+description to D1 e0/2
+switchport mode trunk
+no shutdown
+exit
+interface ethernet 0/1
+description to D2 e0/1
+switchport mode trunk
+no shutdown
+exit
+interface ethernet 0/2
+description to D1 e0/1
+switchport mode trunk
+no shutdown
+exit
+interface ethernet 0/3
+description to D2 e0/2
+switchport mode trunk
+no shutdown
+exit
+end
+write memory
+
+PART 2 - OBSERVE STP (PVST+)
+
+On D1, D2 and A1:
+show interfaces trunk
+show spanning-tree summary
+
+On D1:
+ping 10.0.0.2 source vlan1
+ping 10.0.0.3 source vlan1
+show spanning-tree root
+
+On D1, D2 and A1:
+show spanning-tree vlan 1
+
+Simulate link failure on D2:
+debug spanning-tree events
+configure terminal
+interface ethernet 0/1
+shutdown
+end
+
+Restore link on D2:
+configure terminal
+interface ethernet 0/1
+no shutdown
+end
+undebug all
+show spanning-tree vlan 1
+
+PART 3 - IMPLEMENT RSTP (RAPID-PVST)
+
+Run separately on D1, D2 and A1:
+configure terminal
+spanning-tree mode rapid-pvst
+end
+write memory
+show spanning-tree summary
+show spanning-tree vlan 1
+
+Repeat failure test on D2:
+debug spanning-tree events
+configure terminal
+interface ethernet 0/1
+shutdown
+end
+
+Restore link on D2:
+configure terminal
+interface ethernet 0/1
+no shutdown
+end
+undebug all
+
+NOTES
+- Abbreviations expanded, repeated commands and invalid attempts omitted. Explicit exit commands added to ensure correct configuration modes.
+- The journal attempts to rename VLAN 1 to Management; IOS rejects this, so it is omitted.
+- The journal's switchport mode trunk attempts are rejected because encapsulation is Auto. Later output shows negotiated ISL trunks. The attempted commands are retained above for fidelity. If rejected on your IOS, an optional fix (not from the journal) is to enter switchport trunk encapsulation dot1q before switchport mode trunk on both ends, if supported.
+- Interface descriptions follow the screenshots/topology; verify actual cabling. D1's first screenshot is small and some descriptions are reconstructed from the reciprocal A1/D2 entries.
+- The failure test uses D2 e0/1 as in the journal. This may not be a forwarding path on A1, so it does not necessarily demonstrate traffic interruption or reconvergence.
+- The journal reports 16 and 7 microseconds for PVST+ and RSTP, respectively; those units are not established by the screenshots and should not be treated as verified measurements.
+- Commands have not been executed in GNS3.
