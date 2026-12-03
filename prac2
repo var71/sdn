@@ -1,0 +1,49 @@
+Steps:
+For topology 1:
+Open CLI
+Switch>en
+Switch#config ter
+
+Switch(config)#monitor session ?
+Switch(config)#monitor session 1 source interface fastEthernet 0/1
+Switch(config)#monitor session 1 destination interface fastEthernet 
+
+Switch(config)#^Z 
+Switch#show monitor ?
+
+Switch#show monitor session 1
+
+Switch#show monitor 
+
+Switch#show monitor session 1 detail 
+
+
+
+
+For topology 2:
+Open CLI of Switch1
+Switch>en
+Switch#conft
+
+Switch(config-vlan)#remote-span
+Switch#conf t
+
+Switch(config)#monitor session 1 source interface fastEthernet0/2
+Switch(config)#monitor session 1 destination remote vlan 8 reflectorport fastEthernet 0/5
+
+Switch#en
+Switch#show monitor session 1 
+
+Switch#show monitor session 1 detail 
+
+
+Switch 2
+Open CLI of Switch2
+Switch>en
+Switch#conft
+
+Switch(config)#monitor session 1 source remote vlan 8
+Switch(config)#monitor session 1 destination interface fastEthernet 0/2 
+
+Switch#en
+Switch#show monitor session 1 
