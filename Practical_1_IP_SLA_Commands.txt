@@ -1,0 +1,187 @@
+PRACTICAL 1 – IMPLEMENT IP SLA
+Commands extracted from the Software Defined Networking practical journal
+(PDF pages 10–15; GUI setup steps are not included).
+
+NOTE:
+- Run each block on the router named in the heading.
+- Interface names and IP addresses follow the practical journal.
+- The journal contains a few inconsistent/unclear entries in the screenshots. Check the interface/IP details against your topology before pasting.
+- The Tcl script mentioned in the journal is not visible as readable command text, so it is not reproduced here.
+
+============================================================
+1. ROUTER R1 CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname R1
+
+interface loopback 0
+description R1 LAN
+ip address 192.168.1.1 255.255.255.0
+exit
+
+interface serial 1/0
+description R1 -> ISP1
+ip address 209.165.201.2 255.255.255.255
+clock rate 128000
+bandwidth 128
+no shutdown
+exit
+
+interface serial 1/1
+description R1 -> ISP2
+ip address 209.165.202.130 255.255.255.252
+clock rate 128000
+bandwidth 128
+no shutdown
+exit
+
+show ip route
+show interfaces description
+
+============================================================
+2. ROUTER ISP1 (R2) CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname ISP1
+
+interface loopback 0
+description ISP1 Web Server
+ip address 209.165.200.254 255.255.255.255
+exit
+
+interface loopback 1
+description ISP1 DNS Server
+ip address 209.165.201.30 255.255.255.255
+exit
+
+interface serial 1/0
+description ISP1 -> R1
+ip address 209.165.201.1 255.255.255.252
+clock rate 128000
+bandwidth 128
+no shutdown
+exit
+
+interface serial 1/1
+description ISP1 -> ISP2
+ip address 209.165.200.225 255.255.255.252
+clock rate 128000
+bandwidth 128
+no shutdown
+exit
+
+router eigrp 1
+network 209.165.200.224 0.0.0.3
+network 209.165.201.0 0.0.0.31
+no auto-summary
+exit
+
+ip route 192.168.1.0 255.255.255.0 209.165.201.2
+exit
+
+============================================================
+3. ROUTER ISP2 (R3) CONFIGURATION
+============================================================
+
+enable
+configure terminal
+hostname ISP2
+
+interface loopback 0
+description ISP2 Web Server
+ip address 209.165.202.158 255.255.255.255
+exit
+
+interface loopback 1
+description ISP2 DNS Server
+ip address 209.165.202.158 255.255.255.255
+exit
+
+interface serial 1/0
+description ISP2 -> R1
+ip address 209.165.202.129 255.255.255.252
+clock rate 128000
+bandwidth 128
+no shutdown
+exit
+
+router eigrp 1
+network 209.165.200.244 0.0.0.3
+network 209.165.202.128 0.0.0.31
+no auto-summary
+exit
+
+ip route 192.168.1.0 255.255.255.0 209.165.202.130
+exit
+
+============================================================
+4. STATIC ROUTING ON R1
+============================================================
+
+enable
+configure terminal
+ip route 0.0.0.0 0.0.0.0 209.165.201.1
+exit
+
+============================================================
+5. VERIFY CONNECTIVITY FROM R1
+============================================================
+
+ping 209.165.200.254 source 192.168.1.1
+ping 209.165.201.30 source 192.168.1.1
+ping 209.165.202.158 source 192.168.1.1
+
+The journal also asks to trace the path to the web server and DNS servers.
+Use the following command form with the required destination address:
+
+traceroute 209.165.200.254
+traceroute 209.165.201.30
+traceroute 209.165.202.158
+
+============================================================
+6. CONFIGURE IP SLA PROBE 11 ON R1 (PRIMARY DNS – ISP1)
+============================================================
+
+enable
+configure terminal
+ip sla 11
+icmp-echo 209.165.201.30
+frequency 10
+exit
+ip sla schedule 11 life forever start-time now
+end
+
+============================================================
+7. VERIFY IP SLA PROBE 11
+============================================================
+
+show ip sla configuration 11
+show ip sla statistics
+
+============================================================
+8. CONFIGURE IP SLA PROBE 22 ON R1 (DNS – ISP2)
+============================================================
+
+enable
+configure terminal
+ip sla 22
+icmp-echo 209.165.202.158
+frequency 10
+exit
+ip sla schedule 22 life forever start-time now
+end
+
+============================================================
+9. VERIFY IP SLA PROBE 22
+============================================================
+
+show ip sla configuration 22
+show ip sla statistics 22
+
+============================================================
+END OF PRACTICAL 1 COMMANDS
+============================================================
